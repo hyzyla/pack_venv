@@ -10,7 +10,7 @@ pub fn build(b: *std.Build) void {
     const exe = b.addExecutable(.{
         .name = "pack_venv",
         .root_module = b.createModule(.{
-            .root_source_file = b.path("main.zig"),
+            .root_source_file = b.path("src/main.zig"),
             .target = target,
             .optimize = optimize,
             .link_libc = true,
@@ -21,7 +21,7 @@ pub fn build(b: *std.Build) void {
     exe.root_module.addIncludePath(patchelf_dep.path("src"));
 
     exe.addCSourceFile(.{
-        .file = b.path("patchelf_wrapper.cc"),
+        .file = b.path("src/patchelf_wrapper.cc"),
         .flags = &.{"-std=c++17"},
     });
 

@@ -19,16 +19,16 @@ RUN apk add --no-cache curl tar xz \
 ENV PATH="/opt/zig:$PATH"
 WORKDIR /src
 COPY . .
-RUN ARCH=$(uname -m) && zig build -Doptimize=ReleaseSafe -Dtarget="${ARCH}-linux-musl"
+RUN ARCH=$(uname -m) && zig build --prefix .zig-out -Doptimize=ReleaseSafe -Dtarget="${ARCH}-linux-musl"
 BUILDER
     CONTAINER=$(docker create pack_venv-builder true)
-    docker cp "$CONTAINER:/src/zig-out/bin/pack_venv" /tmp/pack_venv-test-bin
+    docker cp "$CONTAINER:/src/.zig-out/bin/pack_venv" /tmp/pack_venv-test-bin
     docker rm "$CONTAINER" >/dev/null
     docker rmi pack_venv-builder >/dev/null 2>&1 || true
 else
     echo "Using local zig..."
-    zig build -Doptimize=ReleaseSafe -Dtarget="${ARCH}-linux-musl"
-    cp zig-out/bin/pack_venv /tmp/pack_venv-test-bin
+    zig build --prefix .zig-out -Doptimize=ReleaseSafe -Dtarget="${ARCH}-linux-musl"
+    cp .zig-out/bin/pack_venv /tmp/pack_venv-test-bin
 fi
 
 # Build scratch image with the binary
@@ -57,7 +57,7 @@ run_test() {
                     --build-arg PIP_INSTALL="$pip_install" \
                     --build-arg TEST_IMPORT="$test_import" \
                     -t "pack_venv-test-$$" \
-                    -f test.Dockerfile . 2>&1 | tail -5; then
+                    -f tests/test.Dockerfile . 2>&1 | tail -5; then
         echo "PASS: $name"
         PASS=$((PASS + 1))
     else

@@ -15,22 +15,22 @@ jobs:
           version: 0.15.2
 
       - name: Build amd64
-        run: zig build -Doptimize=ReleaseSafe -Dtarget=x86_64-linux-musl
+        run: zig build --prefix .zig-out -Doptimize=ReleaseSafe -Dtarget=x86_64-linux-musl
 
       - name: Upload amd64
         uses: actions/upload-artifact@v4
         with:
           name: pack_venv-linux-amd64
-          path: zig-out/bin/pack_venv
+          path: .zig-out/bin/pack_venv
 
       - name: Build arm64
-        run: zig build -Doptimize=ReleaseSafe -Dtarget=aarch64-linux-musl
+        run: zig build --prefix .zig-out -Doptimize=ReleaseSafe -Dtarget=aarch64-linux-musl
 
       - name: Upload arm64
         uses: actions/upload-artifact@v4
         with:
           name: pack_venv-linux-arm64
-          path: zig-out/bin/pack_venv
+          path: .zig-out/bin/pack_venv
 
   release:
     needs: build
@@ -92,12 +92,17 @@ jobs:
           cp pack_venv-linux-amd64/pack_venv docker-context/linux/amd64/pack_venv
           cp pack_venv-linux-arm64/pack_venv docker-context/linux/arm64/pack_venv
           chmod +x docker-context/linux/amd64/pack_venv docker-context/linux/arm64/pack_venv
+          cat > docker-context/Dockerfile <<'DOCKERFILE'
+          FROM scratch
+          ARG TARGETPLATFORM
+          COPY ${TARGETPLATFORM}/pack_venv /pack_venv
+          DOCKERFILE
 
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
           context: docker-context
-          file: Dockerfile
+          file: docker-context/Dockerfile
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
