@@ -35,11 +35,9 @@ Python packages with C extensions (lxml, Pillow, psycopg2, etc.) link against sy
 The image is available on GHCR and contains a single static binary at `/pack_venv`:
 
 ```dockerfile
-FROM ghcr.io/vchasno/pack_venv:latest AS pack_venv
-
 FROM python:3.13-slim AS builder
 
-COPY --from=pack_venv /pack_venv /usr/bin/pack_venv
+COPY --from=ghcr.io/vchasno/pack_venv:latest /pack_venv /usr/bin/pack_venv
 
 # Install system build dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
