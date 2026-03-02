@@ -1,0 +1,104 @@
+name: Build and Publish
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.15.2
+
+      - name: Build amd64
+        run: zig build -Doptimize=ReleaseSafe -Dtarget=x86_64-linux-musl
+
+      - name: Upload amd64
+        uses: actions/upload-artifact@v4
+        with:
+          name: pack_venv-linux-amd64
+          path: zig-out/bin/pack_venv
+
+      - name: Build arm64
+        run: zig build -Doptimize=ReleaseSafe -Dtarget=aarch64-linux-musl
+
+      - name: Upload arm64
+        uses: actions/upload-artifact@v4
+        with:
+          name: pack_venv-linux-arm64
+          path: zig-out/bin/pack_venv
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+
+      - name: Prepare release assets
+        run: |
+          mv pack_venv-linux-amd64/pack_venv pack_venv-linux-amd64.bin
+          mv pack_venv-linux-arm64/pack_venv pack_venv-linux-arm64.bin
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            pack_venv-linux-amd64.bin
+            pack_venv-linux-arm64.bin
+
+  docker:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=raw,value=latest
+
+      - name: Prepare Docker context
+        run: |
+          mkdir -p docker-context/linux/amd64 docker-context/linux/arm64
+          cp pack_venv-linux-amd64/pack_venv docker-context/linux/amd64/pack_venv
+          cp pack_venv-linux-arm64/pack_venv docker-context/linux/arm64/pack_venv
+          chmod +x docker-context/linux/amd64/pack_venv docker-context/linux/arm64/pack_venv
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: docker-context
+          file: Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}

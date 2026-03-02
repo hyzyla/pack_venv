@@ -1,0 +1,12 @@
+.{
+    .name = .pack_venv,
+    .version = "0.1.0",
+    .fingerprint = 0x2a95e20e0d9271e0,
+    .paths = .{""},
+    .dependencies = .{
+        .patchelf = .{
+            .url = "https://github.com/NixOS/patchelf/releases/download/0.18.0/patchelf-0.18.0.tar.gz",
+            .hash = "N-V-__8AAMv5IwAJykm06snNLipFUlKZ2Rt7xfJiXI1SR724",
+        },
+    },
+}
