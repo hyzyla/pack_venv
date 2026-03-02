@@ -1,0 +1,3 @@
+FROM scratch
+ARG TARGETPLATFORM
+COPY ${TARGETPLATFORM}/pack_venv /pack_venv
